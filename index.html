@@ -53,19 +53,20 @@ const cl=id=>{const c=S.clients.find(c=>c.id===id);return c?c.nom:'?'};
 const caisse=()=>sum(S.act,a=>a.ap)-sum(S.prets,p=>p.m)+sum(S.pay,p=>p.amt)-sum(S.dep,d=>d.m);
 const st=e=>e.paid>=e.due?['Payé','ok']:e.d<today()?['En retard','wn']:['À venir','k'];
 function newLoan(cid,m,n){const total=Math.round(m*1.25),b=Math.floor(total/n),d=today(),ech=[];for(let i=1;i<=n;i++)ech.push({d:addM(d,i),due:i<n?b:total-b*(n-1),paid:0});S.prets.push({id:uid(),cid,m,n,total,date:d,ech})}
-function pay(p,amt,mode){amt=Math.min(amt,solde(p));S.pay.push({id:uid(),pid:p.id,date:today(),amt,mode,pi:amt-Math.round(amt/1.25)});let r=amt;
+function applyAmt(p,amt){let r=amt;
 const put=e=>{const x=Math.min(r,e.due-e.paid);e.paid+=x;r-=x};let first=true;
 for(const e of p.ech){if(e.paid>=e.due)continue;if(!first&&e.d>today())break;put(e);first=false;if(r<=0)break}
 for(let i=p.ech.length-1;i>=0&&r>0;i--)put(p.ech[i])}
+function pay(p,amt,mode){amt=Math.min(amt,solde(p));S.pay.push({id:uid(),pid:p.id,date:today(),amt,mode,pi:amt-Math.round(amt/1.25)});applyAmt(p,amt)}
 const card=h=>`<div class="c">${h}</div>`;
 const row=(a,b,c='')=>`<div class="r"><span>${a}</span><b class="${c}">${b}</b></div>`;
 const inp=(id,l,t='num',v='')=>`<div><label for="${id}">${l}</label><input id="${id}" type="${t=='num'?'text':t}" ${t=='num'?'inputmode="numeric"':''} value="${esc(v)}"></div>`;
 const val=id=>$('#'+id).value.trim(),num=id=>Math.max(0,Math.round(+val(id).replace(/\s/g,'')||0));
 const msg=t=>{$('#ms').textContent=t};
-const T=['Prêts','Clients','Caisse','Actionnaires','Bénéfices','Impression','Logo','Paramètres'];let tab=0,sel=null,rs=0,dk=0;
+const T=['Prêts','Remboursements','Clients','Caisse','Actionnaires','Bénéfices','Impression','Logo','Paramètres'];let tab=0,sel=null,rs=0,dk=0;
 function render(){$('#h').innerHTML=`<img class="lg" alt="" src="${S.logo||EMB}">`+esc(S.nom||'Le Club 100');$('#ms').textContent='';
 $('#tb').innerHTML=T.map((t,i)=>`<button class="${i==tab?'a':''}" onclick="tab=${i};sel=null;rs=0;render()">${t}</button>`).join('');
-$('#v').innerHTML=[vPrets,vCl,vCa,vAc,vBe,vIm,vLo,vSe][tab]();if(tab==0&&!sel)pv()}
+$('#v').innerHTML=[vPrets,vRb,vCl,vCa,vAc,vBe,vIm,vLo,vSe][tab]();if(tab==0&&!sel)pv()}
 function vPrets(){const p=S.prets.find(x=>x.id===sel);
 if(p)return `<button class="q" onclick="sel=null;render()">← Retour</button>`+card(row(esc(cl(p.cid)),F(p.m)+' · '+p.n+' mois')+row('Déjà payé',F(paid(p)),'ok')+row('Reste à payer',F(solde(p)),'t'))
 +card(p.ech.map((e,i)=>{const[s,c]=st(e);return `<div class="r e"><span>Mois ${i+1} · ${fd(e.d)}</span><b>${F(e.paid>=e.due?e.due:e.due-e.paid)}</b><span class="${c}">${s}</span></div>`}).join(''))
@@ -74,10 +75,15 @@ const list=S.prets.slice().reverse().map(p=>`<button class="c ln" onclick="sel='
 const form=S.clients.length?card(`<b>Nouveau prêt</b><div><label for="cs">Client</label><select id="cs">${S.clients.map(c=>`<option value="${c.id}">${esc(c.nom)}</option>`).join('')}</select></div>`+inp('mt','Montant demandé (F CFA)')+`<div><label for="nb">Nombre de mois (1 à 10)</label><select id="nb" onchange="pv()">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<option ${i==5?'selected':''}>${i}</option>`).join('')}</select></div><div id="pv"></div><button class="p" onclick="grant()">Accorder le prêt</button>`):'<div class="k">Ajoutez d’abord un client (onglet Clients).</div>';
 return list+form}
 function pv(){const m=num('mt'),n=+val('nb'),t=Math.round(m*1.25);$('#pv').innerHTML=m?row('Total à rembourser (+25 %)',F(t))+row('Tranche mensuelle',F(Math.floor(t/n)),'t')+(t%n?'<div class="k">La dernière tranche est ajustée.</div>':'')+row('1ʳᵉ échéance',fd(addM(today(),1))):''}
-document.addEventListener('input',e=>{if(e.target.id==='mt')pv()});
+document.addEventListener('input',e=>{if(e.target.id==='mt')pv();if(e.target.id==='rm')rbPv()});
 function grant(){const m=num('mt');if(!m)return msg('Entrez le montant.');if(m>caisse())return msg('Caisse insuffisante : '+F(caisse())+' disponible.');
 newLoan(val('cs'),m,+val('nb'));save();render();msg('Prêt accordé.')}
 function payNow(id){const p=S.prets.find(x=>x.id===id),a=num('pm');if(!a)return msg('Entrez le montant.');pay(p,a,val('md'));save();render();msg('Paiement enregistré.')}
+function vRb(){const op=S.prets.filter(p=>solde(p)>0);
+const rc=S.pay.slice().reverse().slice(0,15).map(x=>{const p=S.prets.find(p=>p.id===x.pid);return `<div class="r e"><span>${esc(cl(p&&p.cid))}<br><span class="k">${fd(x.date)} · ${esc(x.mode)}</span></span><b class="ok">+ ${F(x.amt)}</b></div>`}).join('')||'<span class="k">Aucun remboursement enregistré.</span>';
+return (op.length?card(`<b>Enregistrer un remboursement</b><div><label for="rp">Prêt en cours</label><select id="rp" onchange="rbPv()">${op.map(p=>`<option value="${p.id}">${esc(cl(p.cid))} · reste ${F(solde(p))}</option>`).join('')}</select></div>`+inp('rm','Montant versé (F CFA)')+`<div><label for="rmd">Mode de paiement</label><select id="rmd"><option>Espèces</option><option>Mobile Money</option></select></div><div id="rpv"></div><button class="p" onclick="rbGo()">Enregistrer le remboursement</button><div class="k">Un versement supérieur à la tranche efface les dernières tranches en premier.</div>`):'<div class="k">Aucun prêt en cours. Accordez d’abord un prêt dans l’onglet Prêts.</div>')+card(`<b>Derniers remboursements</b>`+rc)}
+function rbPv(){const p=S.prets.find(x=>x.id===val('rp')),a=p?Math.min(num('rm'),solde(p)):0;if(!a){$('#rpv').innerHTML='';return}const c=JSON.parse(JSON.stringify(p));applyAmt(c,a);$('#rpv').innerHTML=row('Reste à payer après ce versement',F(solde(c)),'t')+c.ech.map((e,i)=>e.paid>p.ech[i].paid?`<div class="k">Mois ${i+1} : ${e.paid>=e.due?'soldé':'reste '+F(e.due-e.paid)}</div>`:'').join('')}
+function rbGo(){const p=S.prets.find(x=>x.id===val('rp')),a=num('rm');if(!p||!a)return msg('Entrez le montant.');pay(p,a,val('rmd'));save();render();msg('Remboursement enregistré.')}
 function vCl(){return (S.clients.map(c=>{const d=sum(S.prets.filter(p=>p.cid===c.id),solde);return card(row(esc(c.nom),d?F(d):'Aucun prêt',d?'wn':'k')+`<span class="k">${esc(c.tel)}</span>`)}).join('')||'<div class="k">Aucun client.</div>')+card(`<b>Ajouter un client</b>`+inp('cn','Nom','text')+inp('ct','Téléphone','tel')+`<button class="p" onclick="addC()">Ajouter</button>`)}
 function addC(){const n=val('cn');if(!n)return msg('Entrez le nom.');S.clients.push({id:uid(),nom:n,tel:val('ct')});save();render();msg('Client ajouté.')}
 function vCa(){const mv=sum(S.pay,x=>x.amt),sr=sum(S.prets,p=>p.m)+sum(S.dep,d=>d.m);
