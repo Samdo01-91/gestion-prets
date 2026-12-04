@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le Club 100</title>
+<meta name="theme-color" content="#0F6B4F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#F4F6F5;--cd:#fff;--tx:#14201B;--mu:#4A5B54;--ac:#0F6B4F;--on:#fff;--bd:#D8E0DC;--wn:#8A5300;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101815;--cd:#18231F;--tx:#E8F0EC;--mu:#A9BBB3;--ac:#4FC79E;--on:#08140F;--bd:#2C3B35;--wn:#E8B15A}}
+:root[data-theme="dark"]{--bg:#101815;--cd:#18231F;--tx:#E8F0EC;--mu:#A9BBB3;--ac:#4FC79E;--on:#08140F;--bd:#2C3B35;--wn:#E8B15A}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 Inter,system-ui,Arial,sans-serif;max-width:520px;margin-inline:auto;min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--ac);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:var(--ac);color:var(--on)}
+h1{margin:0;padding:14px 16px 4px;font-size:20px}
+nav{display:flex;gap:18px;overflow-x:auto;padding:0 16px;white-space:nowrap}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--on);opacity:.8;font:inherit;font-size:14px;padding:10px 0;min-height:44px}
+nav .a{opacity:1;font-weight:700;border-color:var(--on)}
+main{padding:14px 16px 40px;display:flex;flex-direction:column;gap:12px}
+#ms{padding:0 16px;color:var(--ac);font-weight:600;min-height:0}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;color:var(--tx);font:inherit;text-align:left}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.e{padding:8px 0;border-bottom:1px solid var(--bd)}
+.k{font-size:13px;color:var(--mu)}.ok{color:var(--ac);font-weight:600}.wn{color:var(--wn);font-weight:600}
+.t{font-size:22px;font-weight:700;color:var(--ac)}
+label{font-size:13px;color:var(--mu);display:block;margin-bottom:4px}
+input,select,textarea{width:100%;box-sizing:border-box;min-height:44px;border:1px solid var(--bd);border-radius:8px;padding:8px 12px;font:inherit;background:var(--cd);color:var(--tx)}
+.p,.q{min-height:48px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;padding:0 14px}
+.p{border:0;background:var(--ac);color:var(--on)}.q{border:1px solid var(--ac);background:var(--cd);color:var(--ac)}
+.ln{display:flex;flex-direction:row;justify-content:space-between;cursor:pointer}
+.lg{height:36px;max-width:120px;object-fit:contain;vertical-align:middle;margin-right:10px;background:#fff;border-radius:8px;padding:2px}
+table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid var(--bd);padding:6px 4px;text-align:left;font-size:14px}
+@media print{:root:not([data-theme="x"]){--bg:#fff;--cd:#fff;--tx:#000;--mu:#333;--ac:#000;--bd:#999;--wn:#000;padding:0}header,#ms,.np,body::before{display:none!important}body{max-width:none;background:#fff}main{padding:0}.c{border:0;padding:0}}
+</style></head><body>
+<header><h1 id="h"></h1><nav id="tb"></nav></header>
+<div id="ms" role="status"></div><main id="v"></main>
+<script>
+const K='pret_v1',LOGO='logo.png',EMB='emblem.png';let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+S=S||{nom:'Le Club 100',clients:[],prets:[],pay:[],act:[],dep:[],rep:{}};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const F=n=>Math.round(n).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g,' ')+' F';
+const today=()=>new Date().toISOString().slice(0,10);
+const fd=d=>d?new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function addM(d,n){const t=new Date(d+'T12:00:00'),day=t.getDate();t.setDate(1);t.setMonth(t.getMonth()+n);const m=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(day,m));return t.toISOString().slice(0,10)}
+const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
+const paid=p=>sum(p.ech,e=>e.paid),solde=p=>p.total-paid(p);
+const cl=id=>{const c=S.clients.find(c=>c.id===id);return c?c.nom:'?'};
+const caisse=()=>sum(S.act,a=>a.ap)-sum(S.prets,p=>p.m)+sum(S.pay,p=>p.amt)-sum(S.dep,d=>d.m);
+const st=e=>e.paid>=e.due?['Payé','ok']:e.d<today()?['En retard','wn']:['À venir','k'];
+function newLoan(cid,m,n){const total=Math.round(m*1.25),b=Math.floor(total/n),d=today(),ech=[];for(let i=1;i<=n;i++)ech.push({d:addM(d,i),due:i<n?b:total-b*(n-1),paid:0});S.prets.push({id:uid(),cid,m,n,total,date:d,ech})}
+function applyAmt(p,amt){let r=amt;
+const put=e=>{const x=Math.min(r,e.due-e.paid);e.paid+=x;r-=x};let first=true;
+for(const e of p.ech){if(e.paid>=e.due)continue;if(!first&&e.d>today())break;put(e);first=false;if(r<=0)break}
+for(let i=p.ech.length-1;i>=0&&r>0;i--)put(p.ech[i])}
+function pay(p,amt,mode){amt=Math.min(amt,solde(p));S.pay.push({id:uid(),pid:p.id,date:today(),amt,mode,pi:amt-Math.round(amt/1.25)});applyAmt(p,amt)}
+const card=h=>`<div class="c">${h}</div>`;
+const row=(a,b,c='')=>`<div class="r"><span>${a}</span><b class="${c}">${b}</b></div>`;
+const inp=(id,l,t='num',v='')=>`<div><label for="${id}">${l}</label><input id="${id}" type="${t=='num'?'text':t}" ${t=='num'?'inputmode="numeric"':''} value="${esc(v)}"></div>`;
+const val=id=>$('#'+id).value.trim(),num=id=>Math.max(0,Math.round(+val(id).replace(/\s/g,'')||0));
+const msg=t=>{$('#ms').textContent=t};
+const T=['Prêts','Remboursements','Clients','Caisse','Actionnaires','Bénéfices','Impression','Logo','Paramètres'];let tab=0,sel=null,rs=0,dk=0;
+function render(){$('#h').innerHTML=`<img class="lg" alt="" src="${S.logo||EMB}">`+esc(S.nom||'Le Club 100');$('#ms').textContent='';
+$('#tb').innerHTML=T.map((t,i)=>`<button class="${i==tab?'a':''}" onclick="tab=${i};sel=null;rs=0;render()">${t}</button>`).join('');
+$('#v').innerHTML=[vPrets,vRb,vCl,vCa,vAc,vBe,vIm,vLo,vSe][tab]();if(tab==0&&!sel)pv()}
+function vPrets(){const p=S.prets.find(x=>x.id===sel);
+if(p)return `<button class="q" onclick="sel=null;render()">← Retour</button>`+card(row(esc(cl(p.cid)),F(p.m)+' · '+p.n+' mois')+row('Déjà payé',F(paid(p)),'ok')+row('Reste à payer',F(solde(p)),'t'))
++card(p.ech.map((e,i)=>{const[s,c]=st(e);return `<div class="r e"><span>Mois ${i+1} · ${fd(e.d)}</span><b>${F(e.paid>=e.due?e.due:e.due-e.paid)}</b><span class="${c}">${s}</span></div>`}).join(''))
++(solde(p)>0?card(inp('pm','Montant versé (F CFA)')+`<div><label for="md">Mode de paiement</label><select id="md"><option>Espèces</option><option>Mobile Money</option></select></div><button class="p" onclick="payNow('${p.id}')">Enregistrer le paiement</button><div class="k">Un versement supérieur à la tranche efface les dernières tranches en premier.</div>`):'<div class="ok">Prêt soldé</div>');
+const list=S.prets.slice().reverse().map(p=>`<button class="c ln" onclick="sel='${p.id}';render()"><span>${esc(cl(p.cid))}<br><span class="k">${F(p.m)} · ${p.n} mois</span></span><b class="${solde(p)>0?'':'ok'}">${solde(p)>0?F(solde(p)):'Soldé'}</b></button>`).join('')||'<div class="k">Aucun prêt pour le moment.</div>';
+const form=S.clients.length?card(`<b>Nouveau prêt</b><div><label for="cs">Client</label><select id="cs">${S.clients.map(c=>`<option value="${c.id}">${esc(c.nom)}</option>`).join('')}</select></div>`+inp('mt','Montant demandé (F CFA)')+`<div><label for="nb">Nombre de mois (1 à 10)</label><select id="nb" onchange="pv()">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<option ${i==5?'selected':''}>${i}</option>`).join('')}</select></div><div id="pv"></div><button class="p" onclick="grant()">Accorder le prêt</button>`):'<div class="k">Ajoutez d’abord un client (onglet Clients).</div>';
+return list+form}
+function pv(){const m=num('mt'),n=+val('nb'),t=Math.round(m*1.25);$('#pv').innerHTML=m?row('Total à rembourser (+25 %)',F(t))+row('Tranche mensuelle',F(Math.floor(t/n)),'t')+(t%n?'<div class="k">La dernière tranche est ajustée.</div>':'')+row('1ʳᵉ échéance',fd(addM(today(),1))):''}
+document.addEventListener('input',e=>{if(e.target.id==='mt')pv();if(e.target.id==='rm')rbPv()});
+function grant(){const m=num('mt');if(!m)return msg('Entrez le montant.');if(m>caisse())return msg('Caisse insuffisante : '+F(caisse())+' disponible.');
+newLoan(val('cs'),m,+val('nb'));save();render();msg('Prêt accordé.')}
+function payNow(id){const p=S.prets.find(x=>x.id===id),a=num('pm');if(!a)return msg('Entrez le montant.');pay(p,a,val('md'));save();render();msg('Paiement enregistré.')}
+function vRb(){const op=S.prets.filter(p=>solde(p)>0);
+const rc=S.pay.slice().reverse().slice(0,15).map(x=>{const p=S.prets.find(p=>p.id===x.pid);return `<div class="r e"><span>${esc(cl(p&&p.cid))}<br><span class="k">${fd(x.date)} · ${esc(x.mode)}</span></span><b class="ok">+ ${F(x.amt)}</b></div>`}).join('')||'<span class="k">Aucun remboursement enregistré.</span>';
+return (op.length?card(`<b>Enregistrer un remboursement</b><div><label for="rp">Prêt en cours</label><select id="rp" onchange="rbPv()">${op.map(p=>`<option value="${p.id}">${esc(cl(p.cid))} · reste ${F(solde(p))}</option>`).join('')}</select></div>`+inp('rm','Montant versé (F CFA)')+`<div><label for="rmd">Mode de paiement</label><select id="rmd"><option>Espèces</option><option>Mobile Money</option></select></div><div id="rpv"></div><button class="p" onclick="rbGo()">Enregistrer le remboursement</button><div class="k">Un versement supérieur à la tranche efface les dernières tranches en premier.</div>`):'<div class="k">Aucun prêt en cours. Accordez d’abord un prêt dans l’onglet Prêts.</div>')+card(`<b>Derniers remboursements</b>`+rc)}
+function rbPv(){const p=S.prets.find(x=>x.id===val('rp')),a=p?Math.min(num('rm'),solde(p)):0;if(!a){$('#rpv').innerHTML='';return}const c=JSON.parse(JSON.stringify(p));applyAmt(c,a);$('#rpv').innerHTML=row('Reste à payer après ce versement',F(solde(c)),'t')+c.ech.map((e,i)=>e.paid>p.ech[i].paid?`<div class="k">Mois ${i+1} : ${e.paid>=e.due?'soldé':'reste '+F(e.due-e.paid)}</div>`:'').join('')}
+function rbGo(){const p=S.prets.find(x=>x.id===val('rp')),a=num('rm');if(!p||!a)return msg('Entrez le montant.');pay(p,a,val('rmd'));save();render();msg('Remboursement enregistré.')}
+function vCl(){return (S.clients.map(c=>{const d=sum(S.prets.filter(p=>p.cid===c.id),solde);return card(row(esc(c.nom),d?F(d):'Aucun prêt',d?'wn':'k')+`<span class="k">${esc(c.tel)}</span>`)}).join('')||'<div class="k">Aucun client.</div>')+card(`<b>Ajouter un client</b>`+inp('cn','Nom','text')+inp('ct','Téléphone','tel')+`<button class="p" onclick="addC()">Ajouter</button>`)}
+function addC(){const n=val('cn');if(!n)return msg('Entrez le nom.');S.clients.push({id:uid(),nom:n,tel:val('ct')});save();render();msg('Client ajouté.')}
+function vCa(){const mv=sum(S.pay,x=>x.amt),sr=sum(S.prets,p=>p.m)+sum(S.dep,d=>d.m);
+const m=[...S.act.map(a=>({d:a.d,l:'Apport · '+a.nom,v:a.ap})),...S.prets.map(p=>({d:p.date,l:'Prêt · '+cl(p.cid),v:-p.m})),...S.pay.map(x=>{const p=S.prets.find(p=>p.id===x.pid);return{d:x.date,l:'Paiement · '+cl(p&&p.cid),v:x.amt}}),...S.dep.map(x=>({d:x.date,l:x.l,v:-x.m}))].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,20);
+return card(`<div class="k">Solde disponible</div><span class="t">${F(caisse())}</span>`+row('Remboursements reçus',F(mv),'ok')+row('Prêts et dépenses',F(sr)))
++card(`<b>Dernières opérations</b>`+(m.map(x=>`<div class="r e"><span>${esc(x.l)}<br><span class="k">${fd(x.d)}</span></span><b class="${x.v>0?'ok':''}">${x.v>0?'+':'−'} ${F(Math.abs(x.v))}</b></div>`).join('')||'<span class="k">Aucune opération.</span>'))
++card(`<b>Ajouter une dépense</b>`+inp('dl','Libellé','text')+inp('dm','Montant (F CFA)')+`<button class="p" onclick="addD()">Enregistrer</button>`)}
+function addD(){const m=num('dm'),l=val('dl');if(!m||!l)return msg('Libellé et montant requis.');S.dep.push({id:uid(),date:today(),l,m});save();render();msg('Dépense enregistrée.')}
+function vAc(){const cap=sum(S.act,a=>a.ap);return card(`<div class="k">Capital total</div><span class="t">${F(cap)}</span>`+row('Actionnaires',S.act.length))
++(S.act.length?card(S.act.map(a=>`<div class="r e"><span>${esc(a.nom)}</span><b>${F(a.ap)}</b><span class="k">${Math.round(a.ap/cap*1000)/10} %</span></div>`).join('')):'')
++card(`<b>Ajouter un actionnaire</b>`+inp('an','Nom','text')+inp('ap','Apport (F CFA)')+`<button class="p" onclick="addA()">Ajouter</button>`)}
+function addA(){const n=val('an'),a=num('ap');if(!n||!a)return msg('Nom et apport requis.');S.act.push({id:uid(),nom:n,ap:a,d:today()});save();render();msg('Actionnaire ajouté.')}
+function vBe(){const y=new Date().getFullYear()+'',pp=S.pay.filter(x=>x.date.startsWith(y)),ie=sum(pp,x=>x.pi),fr=sum(S.dep.filter(d=>d.date.startsWith(y)),d=>d.m),net=ie-fr,n=S.act.length,part=n&&net>0?Math.floor(net/n):0,av=sum(S.prets,p=>Math.round(solde(p)*.2)),R=S.rep[y]||{};
+return card(`<div class="k">Bénéfice de ${y}</div>`+row('Intérêts encaissés',F(ie),'ok')+row('Frais',F(fr))+row('Bénéfice net',F(net),'t')+row('Intérêts à venir (reportés)',F(av),'wn'))
++card(`<b>Répartition de décembre · parts égales</b>`+row('Part de chacun',F(part),'t')+(S.act.map(a=>`<label class="r e" style="color:var(--tx);font-size:16px;margin:0"><span>${esc(a.nom)} · ${F(part)}</span><input type="checkbox" style="width:28px;min-height:28px" ${R[a.id]?'checked':''} onchange="tick('${y}','${a.id}',this.checked)"></label>`).join('')||'<span class="k">Ajoutez des actionnaires.</span>')+'<div class="k">Case cochée : part remise à l’actionnaire.</div>')}
+function tick(y,id,v){S.rep[y]=S.rep[y]||{};S.rep[y][id]=v;save()}
+const mvs=()=>[...S.act.map(a=>({d:a.d,l:'Apport · '+a.nom,v:a.ap})),...S.prets.map(p=>({d:p.date,l:'Prêt · '+cl(p.cid),v:-p.m})),...S.pay.map(x=>{const p=S.prets.find(p=>p.id===x.pid);return{d:x.date,l:'Paiement · '+cl(p&&p.cid),v:x.amt}}),...S.dep.map(x=>({d:x.date,l:x.l,v:-x.m}))].sort((a,b)=>b.d.localeCompare(a.d));
+const DOCS=['Clients','Actionnaires','Prêts en cours','Journal de caisse','Répartition','Point financier'];
+const tbl=(h,rows)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+function vIm(){const y=new Date().getFullYear()+'',late=p=>p.ech.some(e=>e.paid<e.due&&e.d<today()),nx=p=>{const e=p.ech.find(e=>e.paid<e.due);return e?fd(e.d):''};
+const ie=sum(S.pay.filter(x=>x.date.startsWith(y)),x=>x.pi),fr=sum(S.dep.filter(d=>d.date.startsWith(y)),d=>d.m),net=ie-fr,n=S.act.length,part=n&&net>0?Math.floor(net/n):0,cap=sum(S.act,a=>a.ap),op=S.prets.filter(p=>solde(p)>0);
+const D=[tbl(['Nom','Téléphone','Solde dû'],S.clients.map(c=>[esc(c.nom),esc(c.tel),F(sum(S.prets.filter(p=>p.cid===c.id),solde))])),
+tbl(['Nom','Apport','Part'],S.act.map(a=>[esc(a.nom),F(a.ap),Math.round(a.ap/cap*1000)/10+' %']).concat([['<b>Total</b>','<b>'+F(cap)+'</b>','']])),
+tbl(['Client','Prêt','Reste','Prochaine','État'],op.map(p=>[esc(cl(p.cid)),F(p.m),F(solde(p)),nx(p),late(p)?'En retard':'À jour'])),
+tbl(['Date','Opération','Montant'],mvs().map(x=>[fd(x.d),esc(x.l),(x.v>0?'+ ':'− ')+F(Math.abs(x.v))])),
+row('Bénéfice net '+y,F(net))+row('Part de chacun ('+n+' actionnaires)',F(part))+tbl(['Actionnaire','Part','Signature'],S.act.map(a=>[esc(a.nom),F(part),''])),
+[['Capital des actionnaires',F(cap)],['Prêts accordés',F(sum(S.prets,p=>p.m))],['Remboursements reçus',F(sum(S.pay,x=>x.amt))],['Dépenses',F(sum(S.dep,d=>d.m))],['Solde de la caisse',F(caisse())],['Prêts en cours',op.length],['Reste à recevoir',F(sum(op,solde))],['Prêts en retard',op.filter(late).length],['Intérêts encaissés '+y,F(ie)],['Bénéfice net '+y,F(net)]].map(r=>row(r[0],r[1])).join('')];
+return `<div class="r np" style="flex-wrap:wrap;justify-content:flex-start">${DOCS.map((d,i)=>`<button class="${i==dk?'p':'q'}" onclick="dk=${i};render()">${d}</button>`).join('')}</div><div class="c"><div class="r" style="justify-content:flex-start;gap:12px"><img class="lg" style="height:64px;max-width:140px" alt="" src="${S.logo||LOGO}"><div><b style="font-size:18px">${esc(S.nom||'Le Club 100')}</b><br><span class="k">${DOCS[dk]} · édité le ${fd(today())}</span></div></div>${D[dk]}<div class="r" style="margin-top:40px"><span>Le trésorier</span><span>Signature : ____________</span></div></div><button class="p np" onclick="window.print()">Imprimer / PDF</button><div class="k np">Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF » pour obtenir un fichier.</div>`}
+function vLo(){return card(`<b>Logo du groupe</b>`+`<img alt="Logo actuel" src="${S.logo||LOGO}" style="max-width:220px;max-height:200px;object-fit:contain;background:#fff;border-radius:12px;padding:8px">`+`<div><label for="lf">Changer le logo (choisir une image)</label><input id="lf" type="file" accept="image/*" onchange="loadLogo(this)"></div><div class="k">Le logo apparaît en haut de l’application et sur les documents imprimés.</div>`+(S.logo?`<button class="q" onclick="delete S.logo;save();render();msg('Logo d’origine rétabli.')">Rétablir le logo d’origine</button>`:''))}
+function loadLogo(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,256/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.logo=c.toDataURL('image/png');save();render();msg('Logo enregistré.')};im.onerror=()=>msg('Image illisible.');im.src=r.result};r.readAsDataURL(f)}
+function vSe(){return card(inp('gn','Nom du groupe','text',S.nom).replace(' inputmode="numeric"','')+`<button class="p" onclick="S.nom=val('gn');save();render();msg('Nom enregistré.')">Enregistrer</button>`)
++card(`<b>Sauvegarde</b><div class="k">Les données sont enregistrées sur ce téléphone seulement. Copiez ce texte et gardez-le en lieu sûr.</div><textarea id="bk" rows="4" readonly onclick="this.select()">${esc(JSON.stringify({...S,logo:undefined}))}</textarea><div class="k">Pour restaurer, collez une sauvegarde ici :</div><textarea id="rb" rows="3"></textarea><button class="q" onclick="restore()">Restaurer</button>`)
++card(rs?`<div class="wn">Tout effacer définitivement ?</div><button class="p" onclick="S={nom:'Le Club 100',clients:[],prets:[],pay:[],act:[],dep:[],rep:{}};save();rs=0;render();msg('Données effacées.')">Oui, tout effacer</button>`:`<button class="q" onclick="rs=1;render()">Effacer toutes les données</button>`)}
+function restore(){try{const d=JSON.parse($('#rb').value);if(!d.prets||!d.clients)throw 0;S=Object.assign(d,{logo:S.logo});save();render();msg('Sauvegarde restaurée.')}catch(e){msg('Texte de sauvegarde invalide.')}}
+render();
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>
