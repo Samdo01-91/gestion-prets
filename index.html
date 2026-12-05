@@ -39,7 +39,7 @@ table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid var(--bd
 <div id="ms" role="status"></div><main id="v"></main>
 <footer class="np" style="text-align:center;padding:8px 16px 28px;font-size:13px;color:var(--mu)">Application créée par <b>Samson ALOHOU</b></footer>
 <script>
-const K='pret_v1',LOGO='logo.png',EMB='emblem.png';let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+const K='pret_v1',LOGO='logo.png?v=2',EMB='emblem.png?v=2';let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 S=S||{nom:'Le CLUB 10',clients:[],prets:[],pay:[],act:[],dep:[],rep:{}};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}setTimeout(()=>{try{syncSW()}catch(e){}},0)};
 const $=s=>document.querySelector(s);
